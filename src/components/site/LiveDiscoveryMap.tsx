@@ -87,12 +87,18 @@ export function LiveDiscoveryMap({ compact = false }: { compact?: boolean } = {}
   useEffect(() => {
     if (!key || !containerRef.current || mapRef.current) return;
     if (!window.maplibregl) { setMapError(true); return; }
-    const map = new window.maplibregl.Map({
-      container: containerRef.current,
-      style: styleUrl(key),
-      center: GREEN_BAY_CENTER,
-      zoom: 11.5,
-    });
+    let map;
+    try {
+      map = new window.maplibregl.Map({
+        container: containerRef.current,
+        style: styleUrl(key),
+        center: GREEN_BAY_CENTER,
+        zoom: 11.5,
+      });
+    } catch {
+      setMapError(true);
+      return;
+    }
     map.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("error", () => { if (!map.loaded() && !map.isStyleLoaded()) setMapError(true); });
     map.on("load", () => {
