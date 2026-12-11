@@ -38,6 +38,7 @@ export function TodaysFoodTrucks() {
       .from("businesses")
       .select("id,slug,name,tagline,cuisine,emoji,hero_image_url,today_location,today_hours,status,is_featured")
       .eq("is_published", true)
+      .eq("is_demo", false)
       .in("status", ["open", "soon"])
       .order("is_featured", { ascending: false })
       .order("status")

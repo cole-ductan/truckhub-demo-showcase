@@ -3,36 +3,50 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Calendar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useDiscovery } from "@/hooks/useDiscovery";
+import { chicagoNow, eventTimeLabel, occurrenceEnded, occurrencePath, offsetDate } from "@/lib/discovery";
 
 type Ev = {
   id: string; title: string; tag: string | null;
   location: string | null; event_date: string | null;
   start_time: string | null; end_time: string | null;
+  href?: string;
   businesses?: { slug?: string | null; name?: string | null } | null;
 };
 
 function weekRange() {
-  const start = new Date(); start.setHours(0,0,0,0);
-  const end = new Date(start); end.setDate(end.getDate() + 7);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { start: iso(start), end: iso(end) };
+  const start = chicagoNow().date;
+  return { start, end: offsetDate(start, 6) };
 }
 
 export function EventsThisWeek() {
-  const [events, setEvents] = useState<Ev[]>([]);
+  const [ownerEvents, setOwnerEvents] = useState<Ev[]>([]);
+  const discovery = useDiscovery();
+  const { end } = weekRange();
+  const editorialEvents: Ev[] = (discovery.data ?? [])
+    .filter((event) => event.event_date <= end && !occurrenceEnded(event))
+    .map((event) => ({
+      id: event.id, title: event.title, tag: event.category, location: event.venue,
+      event_date: event.event_date, start_time: eventTimeLabel(event.start_time),
+      end_time: event.end_time ? eventTimeLabel(event.end_time) : null, href: occurrencePath(event),
+    }));
+  const events = [...editorialEvents, ...ownerEvents]
+    .sort((a, b) => (a.event_date ?? "").localeCompare(b.event_date ?? "")).slice(0, 8);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const { start, end } = weekRange();
     supabase
       .from("business_events")
-      .select("id,title,tag,location,event_date,start_time,end_time,businesses(slug,name)")
+      .select("id,title,tag,location,event_date,start_time,end_time,businesses!inner(slug,name)")
       .eq("is_public", true)
+      .eq("businesses.is_demo", false)
+      .eq("businesses.is_published", true)
       .gte("event_date", start)
       .lte("event_date", end)
       .order("event_date")
       .limit(8)
-      .then(({ data }) => { setEvents((data ?? []) as any); setLoading(false); });
+      .then(({ data }) => { setOwnerEvents(data ?? []); setLoading(false); });
   }, []);
 
   return (
@@ -48,9 +62,9 @@ export function EventsThisWeek() {
           </Button>
         </div>
 
-        {!loading && events.length === 0 ? (
+        {!loading && !discovery.isLoading && events.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-            <p className="text-muted-foreground">No public events scheduled this week yet. Check back soon — vendors add events all the time.</p>
+            <p className="text-muted-foreground">{discovery.isError ? "The public event schedule could not load." : "No public events are scheduled in the next seven days."}</p>
             <Button asChild className="mt-5 rounded-full"><Link to="/calendar">Open full calendar</Link></Button>
           </div>
         ) : (
@@ -61,10 +75,10 @@ export function EventsThisWeek() {
                   <div className="grid h-16 w-16 flex-none place-items-center rounded-xl bg-secondary text-secondary-foreground">
                     <div className="text-center leading-none">
                       <div className="text-[10px] font-semibold uppercase tracking-wider opacity-70">
-                        {e.event_date ? new Date(e.event_date).toLocaleDateString("en-US", { weekday: "short" }) : ""}
+                        {e.event_date ? new Date(e.event_date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }) : ""}
                       </div>
                       <div className="font-display text-base font-bold">
-                        {e.event_date ? new Date(e.event_date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""}
+                        {e.event_date ? new Date(e.event_date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""}
                       </div>
                     </div>
                   </div>
@@ -76,13 +90,13 @@ export function EventsThisWeek() {
                       {e.businesses?.name ? ` · ${e.businesses.name}` : ""}
                     </p>
                   </div>
-                  {e.businesses?.slug && <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground transition group-hover:text-primary md:block" />}
+                  {(e.href || e.businesses?.slug) && <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground transition group-hover:text-primary md:block" />}
                 </>
               );
               return (
                 <li key={e.id} className="group">
-                  {e.businesses?.slug ? (
-                    <Link to={`/food-trucks/${e.businesses.slug}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-5 p-5 transition hover:bg-muted/50">
+                  {e.href || e.businesses?.slug ? (
+                    <Link to={e.href ?? `/food-trucks/${e.businesses?.slug}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-5 p-5 transition hover:bg-muted/50">
                       {inner}
                     </Link>
                   ) : (
@@ -93,9 +107,9 @@ export function EventsThisWeek() {
             })}
           </ul>
         )}
-        {!loading && events.length === 0 && (
+        {!loading && !discovery.isLoading && events.length === 0 && (
           <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <Calendar className="h-3.5 w-3.5" /> Updated continuously
+            <Calendar className="h-3.5 w-3.5" /> Check the calendar for future dates
           </div>
         )}
       </div>

@@ -21,6 +21,7 @@ type Biz = {
   today_hours: string | null;
   status: "open" | "soon" | "closed";
   is_featured: boolean;
+  is_demo: boolean;
   category_id: string | null;
   city: string | null;
   ordering_enabled: boolean;
@@ -82,7 +83,7 @@ export default function FoodTrucks() {
   useEffect(() => {
     supabase
       .from("businesses")
-      .select("id,slug,name,tagline,cuisine,emoji,hero_image_url,today_location,today_hours,status,is_featured,category_id,city,ordering_enabled,online_ordering_url,order_button_label,owner_id,listing_status")
+      .select("id,slug,name,tagline,cuisine,emoji,hero_image_url,today_location,today_hours,status,is_featured,is_demo,category_id,city,ordering_enabled,online_ordering_url,order_button_label,owner_id,listing_status")
       .eq("is_published", true)
       .order("is_featured", { ascending: false })
       .order("name", { ascending: true })
@@ -132,8 +133,8 @@ export default function FoodTrucks() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DemoBanner />
-      <SiteHeader withBanner />
+      {list?.some((truck) => truck.is_demo) && <DemoBanner />}
+      <SiteHeader withBanner={list?.some((truck) => truck.is_demo)} />
 
       <section className="pt-32 pb-10">
         <div className="container-tight">
@@ -142,7 +143,7 @@ export default function FoodTrucks() {
             All food trucks on the <em className="text-primary not-italic">Bay</em>.
           </h1>
           <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-            Every truck on FoodXMobile. Updated daily. Tap any truck for menu, location, and catering.
+            Browse truck profiles, menus, locations, and catering information.
           </p>
 
           <div data-tour="directory-filters" className="mt-8 flex max-w-md items-center gap-2 rounded-full border border-border bg-card px-4 py-2 shadow-soft">
@@ -292,6 +293,7 @@ export default function FoodTrucks() {
                           {t.cuisine.split("·")[0].trim()}
                         </div>
                       )}
+                      {t.is_demo && <span className="rounded bg-background px-2 py-1 text-xs text-foreground">Sample</span>}
                       {t.is_featured && (
                         <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground">
                           <Sparkles className="h-3 w-3" /> Featured

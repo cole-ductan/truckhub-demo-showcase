@@ -3,17 +3,20 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, CalendarDays, Filter } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { DemoBanner } from "@/components/site/DemoBanner";
 import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useSEO } from "@/hooks/useSEO";
+import { useDiscovery } from "@/hooks/useDiscovery";
+import { chicagoNow, eventTimeLabel, occurrenceEnded, occurrencePath } from "@/lib/discovery";
+import { format } from "date-fns";
 
 type Ev = {
   id: string; title: string; tag: string | null;
   location: string | null; event_date: string | null;
   start_time: string | null; end_time: string | null;
+  href?: string;
   businesses?: { slug?: string | null; name?: string | null } | null;
 };
 
@@ -23,21 +26,33 @@ export default function PublicCalendar() {
     description: "Browse upcoming food truck rallies, farmers markets, pop-ups, and local community events on FoodXMobile.",
   });
 
-  const [events, setEvents] = useState<Ev[]>([]);
+  const [ownerEvents, setOwnerEvents] = useState<Ev[]>([]);
+  const [ownerError, setOwnerError] = useState(false);
+  const discovery = useDiscovery();
+  const events = useMemo(() => {
+    const entries: Ev[] = (discovery.data ?? []).filter((event) => !occurrenceEnded(event)).map((event) => ({
+      id: event.id, title: event.title, tag: event.category, location: `${event.venue}, ${event.city}`,
+      start_time: eventTimeLabel(event.start_time), end_time: event.end_time ? eventTimeLabel(event.end_time) : null,
+      event_date: event.event_date, href: occurrencePath(event),
+    }));
+    return [...entries, ...ownerEvents].sort((a, b) => (a.event_date ?? "").localeCompare(b.event_date ?? ""));
+  }, [discovery.data, ownerEvents]);
   const [loading, setLoading] = useState(true);
   const [tag, setTag] = useState<string>("all");
   const [selected, setSelected] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = chicagoNow().date;
     supabase
       .from("business_events")
-      .select("id,title,tag,location,event_date,start_time,end_time,businesses(slug,name)")
+      .select("id,title,tag,location,event_date,start_time,end_time,businesses!inner(slug,name)")
       .eq("is_public", true)
+      .eq("businesses.is_demo", false)
+      .eq("businesses.is_published", true)
       .gte("event_date", today)
       .order("event_date")
       .limit(200)
-      .then(({ data }) => { setEvents((data ?? []) as any); setLoading(false); });
+      .then(({ data, error }) => { setOwnerEvents(data ?? []); setOwnerError(Boolean(error)); setLoading(false); });
   }, []);
 
   const tags = useMemo(() => {
@@ -48,7 +63,7 @@ export default function PublicCalendar() {
 
   const filtered = useMemo(() => events.filter((e) => {
     if (tag !== "all" && e.tag !== tag) return false;
-    if (selected && e.event_date !== selected.toISOString().slice(0, 10)) return false;
+    if (selected && e.event_date !== format(selected, "yyyy-MM-dd")) return false;
     return true;
   }), [events, tag, selected]);
 
@@ -59,8 +74,7 @@ export default function PublicCalendar() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DemoBanner />
-      <SiteHeader withBanner />
+      <SiteHeader />
       <main className="pt-28 pb-20 md:pt-36">
         <div className="container-tight">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -86,6 +100,7 @@ export default function PublicCalendar() {
             </div>
           </div>
 
+          {(discovery.isError || ownerError) && <p className="mb-4 text-sm" role="alert">Some events could not load.</p>}
           <Tabs defaultValue="list">
             <TabsList>
               <TabsTrigger value="list">List view</TabsTrigger>
@@ -93,7 +108,7 @@ export default function PublicCalendar() {
             </TabsList>
 
             <TabsContent value="list" className="mt-6">
-              {loading ? (
+              {loading || discovery.isLoading ? (
                 <p className="text-sm text-muted-foreground">Loading events…</p>
               ) : filtered.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center text-muted-foreground">
@@ -119,13 +134,13 @@ export default function PublicCalendar() {
                             {e.businesses?.name ? ` · ${e.businesses.name}` : ""}
                           </p>
                         </div>
-                        {e.businesses?.slug && <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground transition group-hover:text-primary md:block" />}
+                        {(e.href || e.businesses?.slug) && <ArrowUpRight className="hidden h-4 w-4 text-muted-foreground transition group-hover:text-primary md:block" />}
                       </>
                     );
                     return (
                       <li key={e.id} className="group">
-                        {e.businesses?.slug ? (
-                          <Link to={`/food-trucks/${e.businesses.slug}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-5 p-5 transition hover:bg-muted/50">{inner}</Link>
+                        {e.href || e.businesses?.slug ? (
+                          <Link to={e.href ?? `/food-trucks/${e.businesses?.slug}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-5 p-5 transition hover:bg-muted/50">{inner}</Link>
                         ) : (
                           <div className="grid grid-cols-[auto_1fr_auto] items-center gap-5 p-5">{inner}</div>
                         )}
@@ -155,7 +170,7 @@ export default function PublicCalendar() {
                         {e.tag && <span className="rounded-full bg-accent/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-foreground">{e.tag}</span>}
                         <h3 className="mt-1.5 font-display text-base font-semibold">{e.title}</h3>
                         <p className="text-xs text-muted-foreground">{e.location}{e.start_time ? ` · ${e.start_time}${e.end_time ? `–${e.end_time}` : ""}` : ""}</p>
-                        {e.businesses?.slug && <Link to={`/food-trucks/${e.businesses.slug}`} className="mt-2 inline-flex items-center text-xs font-semibold text-primary">View vendor →</Link>}
+                        {(e.href || e.businesses?.slug) && <Link to={e.href ?? `/food-trucks/${e.businesses?.slug}`} className="mt-2 inline-flex items-center text-xs font-semibold text-primary">{e.href ? "Event details →" : "View vendor →"}</Link>}
                       </div>
                     ))
                   ) : (
