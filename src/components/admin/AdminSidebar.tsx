@@ -7,13 +7,14 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import {
   Home, LayoutDashboard, LogOut, ShieldCheck, Store, Tag, Users, Inbox,
-  ExternalLink, Wrench, Upload, ClipboardCheck, KeyRound, Megaphone,
+  ExternalLink, Wrench, Upload, ClipboardCheck, KeyRound, Megaphone, CalendarDays,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const links = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/admin/businesses", label: "Businesses", icon: Store },
+  { to: "/admin/events", label: "Event publication", icon: CalendarDays },
   { to: "/admin/import-businesses", label: "Import Listings", icon: Upload },
   { to: "/admin/listing-review", label: "Review Queue", icon: ClipboardCheck },
   { to: "/admin/claim-requests", label: "Claim Requests", icon: KeyRound },

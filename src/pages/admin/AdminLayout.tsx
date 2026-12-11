@@ -7,6 +7,7 @@ import { ShieldCheck } from "lucide-react";
 const crumbs: Record<string, string> = {
   "/admin": "Dashboard",
   "/admin/businesses": "Businesses",
+  "/admin/events": "Event publication",
   "/admin/import-businesses": "Import Listings",
   "/admin/listing-review": "Review Queue",
   "/admin/claim-requests": "Claim Requests",

@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarHeart, MapPin, Megaphone, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DemoBanner } from "@/components/site/DemoBanner";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { LiveDiscoveryMap } from "@/components/site/LiveDiscoveryMap";
@@ -19,8 +18,7 @@ export default function SmokeTrail() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DemoBanner />
-      <SiteHeader withBanner />
+      <SiteHeader />
       <main>
         <section className="relative overflow-hidden pb-16 pt-28 md:pb-24 md:pt-36">
           <div className="absolute inset-0 -z-10 bg-gradient-warm" />

@@ -37,6 +37,8 @@ import OwnerSettings from "./pages/owner/OwnerSettings.tsx";
 import ClaimListing from "./pages/ClaimListing.tsx";
 import { PaymentSuccess, PaymentCancel } from "./pages/PaymentResult.tsx";
 import PublicCalendar from "./pages/PublicCalendar.tsx";
+import Discovery, { DiscoveryMap, EventDetail, Vendors } from "./pages/Discovery.tsx";
+import AdminDiscovery from "./pages/admin/AdminDiscovery.tsx";
 import BookFoodTruck from "./pages/BookFoodTruck.tsx";
 import BookRequestReceived from "./pages/BookRequestReceived.tsx";
 import OwnerLeadPreferences from "./pages/owner/OwnerLeadPreferences.tsx";
@@ -59,15 +61,18 @@ const App = () => (
             <Route path="/" element={<CustomerHome />} />
             <Route path="/for-vendors" element={<Index />} />
             <Route path="/explore" element={<Navigate to="/food-trucks" replace />} />
-            <Route path="/markets" element={<Navigate to="/food-trucks" replace />} />
-            <Route path="/events" element={<Navigate to="/food-trucks" replace />} />
-            <Route path="/vendors" element={<Navigate to="/food-trucks" replace />} />
+            <Route path="/markets" element={<Discovery mode="markets" />} />
+            <Route path="/events" element={<Discovery mode="events" />} />
+            <Route path="/vendors" element={<Vendors />} />
             <Route path="/food-trucks" element={<FoodTrucks />} />
             <Route path="/food-trucks/:slug" element={<TruckProfile />} />
             <Route path="/food-trucks/:slug/claim" element={<ClaimListing />} />
             <Route path="/category/:categorySlug" element={<FoodTrucks />} />
             <Route path="/specialty/:specialtySlug" element={<FoodTrucks />} />
             <Route path="/book/:truckSlug" element={<Book />} />
+            <Route path="/map" element={<DiscoveryMap />} />
+            <Route path="/today" element={<Discovery mode="today" />} />
+            <Route path="/events/:seriesSlug/:id" element={<EventDetail />} />
             <Route path="/calendar" element={<PublicCalendar />} />
             <Route path="/book-a-food-truck" element={<BookFoodTruck />} />
             <Route path="/book-a-food-truck/request-received" element={<BookRequestReceived />} />
@@ -97,6 +102,7 @@ const App = () => (
               <Route path="businesses" element={<AdminBusinesses />} />
               <Route path="businesses/new" element={<AdminBusinessNew />} />
               <Route path="businesses/:id/edit" element={<AdminBusinessEdit />} />
+              <Route path="events" element={<AdminDiscovery />} />
               <Route path="import-businesses" element={<AdminImportBusinesses />} />
               <Route path="listing-review" element={<AdminListingReview />} />
               <Route path="claim-requests" element={<AdminClaimRequests />} />
